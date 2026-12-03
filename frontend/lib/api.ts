@@ -1,3 +1,4 @@
+
 export type AIResponse = {
   answer?: string;
   message?: string;
@@ -17,6 +18,10 @@ export type PDFResponse = {
   chart_type: "bar" | "line" | "pie" | null;
 };
 
+<<<<<<< HEAD
+=======
+// Read the backend URL from environment variables
+>>>>>>> 64cbae4 (Update EstateAI backend and frontend)
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000"
 ).replace(/\/$/, "");
@@ -55,7 +60,10 @@ export async function askPDF(
 
   formData.append("file", file);
   formData.append("question", question);
+<<<<<<< HEAD
 
+=======
+>>>>>>> 64cbae4 (Update EstateAI backend and frontend)
   const response = await fetch(`${API_BASE_URL}/ask-pdf`, {
     method: "POST",
     body: formData,

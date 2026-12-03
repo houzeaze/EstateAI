@@ -1,4 +1,5 @@
 """Validates and runs the SQL that Gemini generates (read-only)."""
+
 import re
 
 import psycopg
@@ -24,19 +25,25 @@ def _clean_sql(sql) -> str:
             detail="Gemini did not generate a valid SQL query.",
         )
 
-    return re.sub(
+    cleaned = re.sub(
         r"\A```(?:sql)?\s*|\s*```\Z",
         "",
         sql.strip(),
         flags=re.IGNORECASE,
     ).strip()
 
+    # Allow a single trailing semicolon, while rejecting multiple statements.
+    if cleaned.endswith(";"):
+        cleaned = cleaned[:-1].strip()
+
+    return cleaned
+
 
 def _validate_sql(sql: str) -> None:
-    if not re.match(r"^SELECT\b", sql, re.IGNORECASE):
+    if not re.match(r"^(SELECT|WITH)\b", sql, re.IGNORECASE):
         raise HTTPException(
             status_code=400,
-            detail="Only SELECT queries are permitted.",
+            detail="Only read-only SELECT or WITH queries are permitted.",
         )
 
     if ";" in sql:
@@ -65,6 +72,12 @@ def execute_read_only_query(db, sql) -> dict:
         raise HTTPException(
             status_code=400,
             detail="The query took too long. Try a more specific question.",
+        ) from error
+    except psycopg.Error as error:
+        print("PostgreSQL execution error:", repr(error))
+        raise HTTPException(
+            status_code=400,
+            detail="The generated SQL query could not be executed against PostgreSQL.",
         ) from error
 
     return {
