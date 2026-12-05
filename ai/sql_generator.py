@@ -13,14 +13,14 @@ IST = timezone(timedelta(hours=5, minutes=30))
 
 
 def _parse_json_response(text: str) -> dict:
-    """Parse and validate Gemini's JSON response."""
+    """Parse and validate Ollama's JSON response."""
 
     if not text or not text.strip():
-        raise ValueError("Gemini returned an empty response.")
+        raise ValueError("Ollama returned an empty response.")
 
     cleaned = text.strip()
 
-    # Remove Markdown code fences if Gemini unexpectedly includes them.
+    # Remove Markdown code fences if Ollama unexpectedly includes them.
     cleaned = re.sub(
         r"^```(?:json)?\s*|\s*```$",
         "",
@@ -32,12 +32,12 @@ def _parse_json_response(text: str) -> dict:
         result = json.loads(cleaned)
     except json.JSONDecodeError as exc:
         raise ValueError(
-            f"Gemini returned invalid JSON: {exc.msg}"
+            f"Ollama returned invalid JSON: {exc.msg}"
         ) from exc
 
     if not isinstance(result, dict):
         raise ValueError(
-            "Gemini response must be a JSON object."
+            "Ollama response must be a JSON object."
         )
 
     return result
@@ -90,7 +90,7 @@ def generate_sql(question: str, schema: str) -> dict:
 
     if not isinstance(sql, str) or not sql.strip():
         raise ValueError(
-            "Gemini did not generate a valid SQL query."
+            "Ollama did not generate a valid SQL query."
         )
 
     return {

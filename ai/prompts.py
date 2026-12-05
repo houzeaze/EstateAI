@@ -6,7 +6,7 @@ def sql_prompt(question: str, schema: str, today) -> str:
 You are a natural-language analytics assistant for a
 real-estate company.
 
-Today's date is {today.isoformat()}.
+Today's date is {today.isoformat()} (Asia/Kolkata, IST).
 Interpret relative dates using this date.
 
 DATABASE SCHEMA:
@@ -26,8 +26,13 @@ RULES:
 3. JOIN tables using their actual relationships when needed.
 4. Use PostgreSQL syntax: to_char() or date_trunc() for dates
    (never strftime), ILIKE for case-insensitive text matching,
-   CURRENT_DATE for today, and ::date to cast date-like columns
-   before comparing them.
+   and DATE '{today.isoformat()}' for today's date (prefer
+   DATE '{today.isoformat()}' over CURRENT_DATE).
+   For timestamp / timestamptz columns, filter in 'Asia/Kolkata'
+   using:
+   (col AT TIME ZONE 'Asia/Kolkata')::date = DATE '{today.isoformat()}'
+   (or a half-open range with date_trunc('day', ... AT TIME ZONE 'Asia/Kolkata')).
+   Never omit an upper bound when filtering a single day or month.
 5. Never invent data, tables, columns, relationships, or
    example metrics not present in the provided context.
 6. For "above", use >. For "at least", use >=.

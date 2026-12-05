@@ -5,4 +5,4 @@ psycopg[binary]
 python-dotenv
 pandas
 openpyxl
-google-genai
+httpx
