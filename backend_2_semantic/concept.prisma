@@ -1,0 +1,943 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                                                         String                 @id @default(uuid())
+  name                                                       String
+  phone                                                      String
+  password                                                   String
+  email                                                      String
+  profile_image                                              String?
+  active                                                     Boolean                @default(true)
+  created_at                                                 DateTime               @default(now())
+  updated_at                                                 DateTime               @updatedAt
+  role_id                                                    String
+  added_on                                                   String?
+  attendance                                                 Attendance[]
+  BookedLog_BookedLog_created_byToUser                       BookedLog[]            @relation("BookedLog_created_byToUser")
+  BookedLog                                                  BookedLog[]
+  comments                                                   Comment[]
+  DailySalesActivity                                         DailySalesActivity[]
+  Expense_Expense_admin_idToUser                             Expense[]              @relation("Expense_admin_idToUser")
+  Expense_Expense_manager_idToUser                           Expense[]              @relation("Expense_manager_idToUser")
+  Expense_Expense_settled_byToUser                           Expense[]              @relation("Expense_settled_byToUser")
+  Expense_Expense_user_idToUser                              Expense[]              @relation("Expense_user_idToUser")
+  fcmTokens                                                  FcmToken?
+  FunnelLog_FunnelLog_created_byToUser                       FunnelLog[]            @relation("FunnelLog_created_byToUser")
+  FunnelLog_FunnelLog_user_idToUser                          FunnelLog[]            @relation("FunnelLog_user_idToUser")
+  Lead_Lead_assigned_to_2ToUser                              Lead[]                 @relation("Lead_assigned_to_2ToUser")
+  assignedLeads                                              Lead[]                 @relation("AssignedUser")
+  closedLeads                                                Lead[]                 @relation("ClosingExecutive")
+  Lead_Lead_deleted_byToUser                                 Lead[]                 @relation("Lead_deleted_byToUser")
+  modifiedLeads                                              Lead[]                 @relation("ModifiedByUser")
+  LeadVisitedLog                                             LeadVisitedLog[]
+  LeadVisitedLog_LeadVisitedLog_created_byToUser             LeadVisitedLog[]       @relation("LeadVisitedLog_created_byToUser")
+  ManualLead                                                 ManualLead[]
+  OBMLog_OBMLog_created_byToUser                             OBMLog[]               @relation("OBMLog_created_byToUser")
+  OBMLog                                                     OBMLog[]
+  otp                                                        Otp?
+  project_id                                                 ProjectsOnUsers[]
+  role                                                       Role                   @relation(fields: [role_id], references: [id])
+  userAccesses                                               UserAccess[]
+  manages                                                    UserManager[]          @relation("ManagerToUser")
+  managers                                                   UserManager[]          @relation("UserToManager")
+  UserWeekOff                                                UserWeekOff[]
+  VideoPresentationLog_VideoPresentationLog_created_byToUser VideoPresentationLog[] @relation("VideoPresentationLog_created_byToUser")
+  VideoPresentationLog                                       VideoPresentationLog[]
+  prospect_planned                                           prospect_planned[]
+  report_subscription                                        report_subscription?
+  user_scope_access                                          user_scope_access[]
+  user_sessions                                              user_sessions?
+}
+
+model Attendance {
+  id               String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id          String     @db.VarChar(36)
+  login_at         DateTime?  @db.Timestamptz(6)
+  logout_at        DateTime?  @db.Timestamptz(6)
+  login_latitude   Decimal?   @db.Decimal(10, 7)
+  login_longitude  Decimal?   @db.Decimal(10, 7)
+  login_location   String?
+  login_accuracy   Decimal?   @db.Decimal(6, 2)
+  logout_latitude  Decimal?   @db.Decimal(10, 7)
+  logout_longitude Decimal?   @db.Decimal(10, 7)
+  logout_location  String?
+  logout_accuracy  Decimal?   @db.Decimal(6, 2)
+  logout_type      LogoutType @default(MANUAL)
+  created_at       DateTime   @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime   @updatedAt @db.Timestamptz(6)
+  user             User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id], map: "idx_attendance_user_id")
+  @@index([login_at], map: "idx_attendance_login_at")
+  @@index([user_id, logout_at], map: "idx_attendance_user_logout_at")
+}
+
+model UserManager {
+  id            String              @id @default(uuid())
+  user_id       String
+  manager_id    String
+  created_at    DateTime            @default(now())
+  manager_name  String
+  relation_type ManagerRelationType
+  manager       User                @relation("ManagerToUser", fields: [manager_id], references: [id])
+  user          User                @relation("UserToManager", fields: [user_id], references: [id])
+
+  @@unique([user_id, relation_type])
+}
+
+model Otp {
+  id         String   @id @default(uuid())
+  code       String
+  created_at DateTime @default(now())
+  expires_at DateTime
+  user_id    String?  @unique
+  user       User?    @relation(fields: [user_id], references: [id])
+}
+
+model ProjectsOnUsers {
+  user_id      String
+  assignedAt   DateTime @default(now())
+  assigned_by  String
+  project_id   Int
+  source_id    String
+  project_name String?
+  source_name  String?
+  sub_source   String?
+  id           Int      @id @default(autoincrement())
+  project      Project  @relation(fields: [project_id], references: [id])
+  source       Source   @relation(fields: [source_id], references: [id])
+  user         User     @relation(fields: [user_id], references: [id])
+
+  @@unique([user_id, project_id, source_id, sub_source], map: "projects_on_users_unique_sub_source")
+}
+
+model Comment {
+  id         String   @id @default(uuid())
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  text       String
+  user_id    String
+  project_id Int
+  lead_id    String?
+  lead       Lead?    @relation("LeadComments", fields: [lead_id], references: [id])
+  project    Project  @relation(fields: [project_id], references: [id])
+  user       User     @relation(fields: [user_id], references: [id])
+}
+
+model Role {
+  id         String   @id @default(uuid())
+  name       String
+  created_at DateTime @default(now())
+  department String   @default("General")
+  level      Int      @default(0)
+  users      User[]
+}
+
+model Lead {
+  id                            String                 @id @default(uuid())
+  name                          String
+  phone                         String
+  email                         String?
+  created_at                    DateTime               @default(now()) @db.Timestamptz(6)
+  updated_at                    DateTime               @updatedAt @db.Timestamptz(6)
+  source_id                     String
+  status_id                     String
+  project_id                    Int
+  address                       String?
+  age                           Int?
+  area_sqft                     String?
+  assigned_to                   String?
+  broker_created_at             DateTime?
+  broker_name                   String?
+  broker_number                 String?
+  budget                        String?
+  city                          String?
+  closing_executive             String?
+  company_name                  String?
+  configuration                 String?
+  dead_reason                   String?
+  dead_sub_reason               String?
+  employee_type                 String?
+  industry                      String?
+  last_modified_by              String?
+  last_user_assigned_at         DateTime?              @db.Timestamptz(6)
+  lead_status                   String?
+  nationality                   String?
+  next_call_date                DateTime?              @db.Timestamptz(6)
+  office_location               String?
+  office_pincode                String?
+  pin_code                      String?
+  presale_stage                 String?
+  purpose_of_buying             String?
+  source_text                   String?
+  sub_source                    String?
+  tentative_visit_date          DateTime?
+  tentative_visit_day           String?
+  tentative_visit_time          String?
+  utm_medium                    String?
+  utm_source                    String?
+  visit_comments                String?
+  visit_counts                  Int                    @default(0)
+  visited                       Boolean                @default(false)
+  visited_date                  DateTime?              @db.Timestamptz(6)
+  lead_number                   String                 @unique
+  isMIS                         Boolean?
+  videoPresentationCount        Int?                   @default(0)
+  obmCount                      Int?                   @default(0)
+  booked                        Int?
+  code                          String?
+  deleted_at                    DateTime?              @db.Timestamptz(6)
+  deleted_by                    String?
+  sub_source_2                  String?
+  ai_status                     AiLeadStatus?
+  assigned_to_2                 String?
+  funnelCount                   Int?                   @default(0)
+  BookedLog                     BookedLog[]
+  comment                       Comment[]              @relation("LeadComments")
+  DailySalesActivity            DailySalesActivity[]
+  EventLeadMapping              EventLeadMapping[]
+  FunnelLog                     FunnelLog[]
+  User_Lead_assigned_to_2ToUser User?                  @relation("Lead_assigned_to_2ToUser", fields: [assigned_to_2], references: [id])
+  assignedUser                  User?                  @relation("AssignedUser", fields: [assigned_to], references: [id])
+  closingExecutiveUser          User?                  @relation("ClosingExecutive", fields: [closing_executive], references: [id])
+  User_Lead_deleted_byToUser    User?                  @relation("Lead_deleted_byToUser", fields: [deleted_by], references: [id])
+  modifiedByUser                User?                  @relation("ModifiedByUser", fields: [last_modified_by], references: [id])
+  project                       Project                @relation(fields: [project_id], references: [id])
+  source                        Source                 @relation(fields: [source_id], references: [id])
+  status                        Status                 @relation(fields: [status_id], references: [id])
+  LeadCallLog                   LeadCallLog[]
+  LeadVisitedLog                LeadVisitedLog[]
+  OBMLog                        OBMLog[]
+  VideoPresentationLog          VideoPresentationLog[]
+  prospect_planned              prospect_planned[]
+}
+
+model Source {
+  id                String              @id @default(uuid())
+  name              String
+  created_at        DateTime            @default(now())
+  assign            AssignmentQueue[]
+  leads             Lead[]
+  projectsOnUser    ProjectsOnUsers[]
+  user_scope_access user_scope_access[]
+}
+
+model Project {
+  name                      String                      @unique(map: "project_name_unique")
+  city                      String?
+  active                    Boolean                     @default(true)
+  created_at                DateTime                    @default(now())
+  updated_at                DateTime                    @updatedAt
+  id                        Int                         @id @default(autoincrement())
+  zone                      String?
+  domestic                  Boolean?                    @default(false)
+  country                   String?
+  min_budget                String?
+  max_budget                String?
+  configurations            String[]
+  areas                     Int[]
+  zone_id                   Int?
+  assign                    AssignmentQueue[]
+  comments                  Comment[]
+  leads                     Lead[]
+  ManualLead                ManualLead[]
+  MetaLeadFormMapping       MetaLeadFormMapping[]
+  zone_table                zone_table?                 @relation(fields: [zone_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_zone")
+  users                     ProjectsOnUsers[]
+  WhatsappTemplateConfig    WhatsappTemplateConfig[]
+  facebook_campaign_mapping facebook_campaign_mapping[]
+  user_scope_access         user_scope_access[]
+}
+
+model Status {
+  id                String              @id @default(uuid())
+  name              String
+  created_at        DateTime            @default(now())
+  leads             Lead[]
+  user_scope_access user_scope_access[]
+}
+
+model AccessType {
+  id         String       @id @default(uuid())
+  name       String       @unique
+  created_at DateTime     @default(now())
+  created_by String
+  userAccess UserAccess[]
+}
+
+model UserAccess {
+  id             String     @id @default(uuid())
+  user_id        String
+  access_type_id String
+  created_at     DateTime   @default(now())
+  granted_by     String
+  accessType     AccessType @relation(fields: [access_type_id], references: [id], onDelete: Cascade)
+  user           User       @relation(fields: [user_id], references: [id])
+
+  @@unique([user_id, access_type_id])
+}
+
+model AssignmentQueue {
+  id         Int      @id @default(autoincrement())
+  project_id Int
+  source_id  String
+  next_index Int      @default(0)
+  updated_at DateTime @updatedAt
+  sub_source String   @db.VarChar(255)
+  project    Project  @relation(fields: [project_id], references: [id])
+  source     Source   @relation(fields: [source_id], references: [id])
+
+  @@unique([project_id, source_id, sub_source], map: "assignmentqueue_project_source_subsource_unique")
+}
+
+model FcmToken {
+  id               String   @id @default(uuid())
+  token            String?  @unique
+  userId           String   @unique
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  permissionStatus String   @default("default") @db.VarChar(20)
+  user             User     @relation(fields: [userId], references: [id])
+}
+
+model MessageLog {
+  id        Int       @id @default(autoincrement())
+  wamid     String?   @unique
+  phone     String
+  name      String?
+  template  String?
+  status    String?
+  error     String?
+  direction String
+  content   String?
+  createdAt DateTime? @default(now()) @db.Timestamp(6)
+}
+
+model LeadVisitedLog {
+  id                                   String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  lead_id                              String?
+  user_id                              String?
+  visited                              Boolean?   @default(true)
+  created_at                           DateTime?  @default(now()) @db.Timestamp(6)
+  done                                 Boolean?   @default(false)
+  done_date                            DateTime?  @db.Timestamp(6)
+  visit_type                           visit_type @default(FIRST_VISIT)
+  created_by                           String?
+  Lead                                 Lead?      @relation(fields: [lead_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_lead_visitedlog")
+  User                                 User?      @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_user_visitedlog")
+  User_LeadVisitedLog_created_byToUser User?      @relation("LeadVisitedLog_created_byToUser", fields: [created_by], references: [id], onUpdate: NoAction, map: "fk_user_visitedlog_created_by")
+}
+
+model OBMLog {
+  id                           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  lead_id                      String?
+  user_id                      String?
+  completed                    Boolean?  @default(true)
+  created_at                   DateTime? @default(now()) @db.Timestamp(6)
+  done                         Boolean?  @default(false)
+  done_date                    DateTime? @db.Timestamp(6)
+  created_by                   String?
+  User_OBMLog_created_byToUser User?     @relation("OBMLog_created_byToUser", fields: [created_by], references: [id], onUpdate: NoAction, map: "fk_obm_created_by")
+  Lead                         Lead?     @relation(fields: [lead_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_obm_lead")
+  User                         User?     @relation(fields: [user_id], references: [id], onUpdate: NoAction, map: "fk_obm_user")
+}
+
+model VideoPresentationLog {
+  id                                         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  lead_id                                    String?
+  user_id                                    String?
+  watched                                    Boolean?  @default(true)
+  created_at                                 DateTime? @default(now()) @db.Timestamp(6)
+  done                                       Boolean?  @default(false)
+  done_date                                  DateTime? @db.Timestamp(6)
+  created_by                                 String?
+  User_VideoPresentationLog_created_byToUser User?     @relation("VideoPresentationLog_created_byToUser", fields: [created_by], references: [id], onUpdate: NoAction, map: "fk_video_created_by")
+  Lead                                       Lead?     @relation(fields: [lead_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_video_lead")
+  User                                       User?     @relation(fields: [user_id], references: [id], onUpdate: NoAction, map: "fk_video_user")
+}
+
+model BookedLog {
+  id                              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  lead_id                         String?
+  user_id                         String?
+  booked_at                       DateTime? @default(now()) @db.Timestamptz(6)
+  booking_amount                  Decimal?  @db.Decimal(15, 2)
+  payment_receipt_number          String?   @db.VarChar(255)
+  notes                           String?
+  created_at                      DateTime? @default(now()) @db.Timestamptz(6)
+  created_by                      String?
+  User_BookedLog_created_byToUser User?     @relation("BookedLog_created_byToUser", fields: [created_by], references: [id], onUpdate: NoAction, map: "fk_booked_created_by")
+  Lead                            Lead?     @relation(fields: [lead_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_lead_booked_log")
+  User                            User?     @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_user_booked_log")
+}
+
+model ManualLead {
+  id                 String               @id @default(dbgenerated("(gen_random_uuid())::text"))
+  name               String?
+  phone              String?
+  comment            String?
+  project_id         Int?
+  user_id            String?
+  created_at         DateTime?            @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime?            @default(now()) @db.Timestamptz(6)
+  code               String?
+  source             String?              @db.VarChar(50)
+  subsource          String?              @db.VarChar(50)
+  seq                BigInt               @default(autoincrement())
+  DailySalesActivity DailySalesActivity[]
+  EventLeadMapping   EventLeadMapping[]
+  Project            Project?             @relation(fields: [project_id], references: [id], onUpdate: NoAction)
+  User               User?                @relation(fields: [user_id], references: [id], onUpdate: NoAction)
+}
+
+model activity_log {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actor_id     String?   @db.VarChar(36)
+  actor_name   String?   @db.VarChar(255)
+  actor_role   String?   @db.VarChar(100)
+  action       String?   @db.VarChar(50)
+  entity_type  String?   @db.VarChar(50)
+  entity_id    String?   @db.VarChar(50)
+  old_value    String?
+  new_value    String?
+  service_name String?   @db.VarChar(100)
+  api          String?   @db.VarChar(255)
+  ip_address   String?   @db.VarChar(45)
+  user_agent   String?
+  created_at   DateTime? @default(now()) @db.Timestamp(6)
+
+  @@index([actor_id], map: "idx_activity_actor")
+  @@index([entity_type, entity_id], map: "idx_activity_entity")
+  @@index([actor_id], map: "idx_activity_log_actor_id")
+}
+
+model user_sessions {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id      String    @unique @db.VarChar(36)
+  user_name    String?   @db.VarChar(255)
+  device       String?   @db.VarChar(255)
+  bearer_token String
+  created_at   DateTime? @default(now()) @db.Timestamp(6)
+  User         User      @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_user")
+}
+
+model zone_table {
+  id                Int                 @id @default(autoincrement())
+  name              String              @db.VarChar(255)
+  created_at        DateTime?           @default(now()) @db.Timestamp(6)
+  Project           Project[]
+  user_scope_access user_scope_access[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model user_scope_access {
+  id         Int         @id @default(autoincrement())
+  user_id    String
+  project_id Int?
+  source_id  String?
+  status_id  String?
+  zone_id    Int?
+  created_at DateTime?   @default(now()) @db.Timestamp(6)
+  Project    Project?    @relation(fields: [project_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_project")
+  Source     Source?     @relation(fields: [source_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_source")
+  Status     Status?     @relation(fields: [status_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_status")
+  User       User        @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_user")
+  zone_table zone_table? @relation(fields: [zone_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_zone")
+
+  @@unique([user_id, project_id, source_id, status_id, zone_id], map: "unique_user_scope")
+  @@index([project_id], map: "idx_user_scope_project")
+  @@index([source_id], map: "idx_user_scope_source")
+  @@index([user_id], map: "idx_user_scope_user")
+  @@index([zone_id], map: "idx_user_scope_zone")
+}
+
+model report_subscription {
+  id              String       @id @default(uuid())
+  user_id         String       @unique
+  weekly_enabled  Boolean      @default(false)
+  monthly_enabled Boolean      @default(false)
+  created_at      DateTime     @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime     @default(now()) @updatedAt @db.Timestamptz(6)
+  report_log      report_log[]
+  User            User         @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_report_subscription_user")
+}
+
+model report_log {
+  id                     String              @id
+  report_subscription_id String
+  type                   report_type
+  data                   Json
+  created_at             DateTime            @default(now()) @db.Timestamptz(6)
+  is_delivered           Boolean             @default(false)
+  report_subscription    report_subscription @relation(fields: [report_subscription_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_report_log_subscription")
+
+  @@index([created_at], map: "idx_report_log_created_at")
+  @@index([report_subscription_id], map: "idx_report_log_subscription")
+  @@index([type], map: "idx_report_log_type")
+}
+
+model prospect_planned {
+  id                   String              @id @default(dbgenerated("(gen_random_uuid())::text"))
+  lead_id              String
+  user_id              String
+  type                 ProspectPlannedType
+  planned_at           DateTime            @db.Timestamptz(6)
+  status               PlannedStatus       @default(PENDING)
+  completed_at         DateTime?           @db.Timestamptz(6)
+  created_at           DateTime            @default(now()) @db.Timestamptz(6)
+  notification_sent_at DateTime?           @db.Timestamptz(6)
+  Lead                 Lead                @relation(fields: [lead_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_prospect_planned_lead")
+  User                 User                @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_prospect_planned_user")
+
+  @@index([lead_id], map: "idx_prospect_planned_lead")
+  @@index([planned_at], map: "idx_prospect_planned_planned_at")
+  @@index([status], map: "idx_prospect_planned_status")
+  @@index([type], map: "idx_prospect_planned_type")
+  @@index([user_id], map: "idx_prospect_planned_user")
+  @@index([planned_at, status, notification_sent_at], map: "idx_prospect_planned_notification")
+}
+
+model AdAccountFundingLog {
+  id             String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  ad_account_id  String
+  event_type     String
+  amount         Decimal  @db.Decimal(14, 2)
+  currency       String
+  event_time     DateTime @db.Timestamp(6)
+  transaction_id String?
+  actor_name     String?
+  fetched_at     DateTime @default(now()) @db.Timestamp(6)
+
+  @@unique([ad_account_id, event_type, event_time, transaction_id], map: "ad_account_funding_log_dedupe_key")
+  @@index([ad_account_id, event_time])
+  @@map("ad_account_funding_log")
+}
+
+model CampaignSpendLog {
+  id            String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  ad_account_id String
+  campaign_id   String
+  campaign_name String
+  date          DateTime @db.Date
+  spend         Decimal  @db.Decimal(14, 2)
+  impressions   Int
+  clicks        Int
+  leads         Int      @default(0)
+  cpc           Decimal? @db.Decimal(14, 6)
+  cpm           Decimal? @db.Decimal(14, 6)
+  fetched_at    DateTime @default(now()) @db.Timestamp(6)
+
+  @@unique([campaign_id, date])
+  @@index([ad_account_id, date])
+  @@map("campaign_spend_log")
+}
+
+model facebook_campaign_mapping {
+  campaign_id String   @id
+  project_id  Int?
+  created_at  DateTime @default(now()) @db.Timestamp(6)
+  updated_at  DateTime @default(now()) @db.Timestamp(6)
+  Project     Project? @relation(fields: [project_id], references: [id])
+
+  @@index([project_id])
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model lead_backup_before_restore {
+  id                     String?
+  name                   String?
+  phone                  String?
+  email                  String?
+  created_at             DateTime? @db.Timestamptz(6)
+  updated_at             DateTime? @db.Timestamptz(6)
+  source_id              String?
+  status_id              String?
+  project_id             Int?
+  address                String?
+  age                    Int?
+  area_sqft              String?
+  assigned_to            String?
+  broker_created_at      DateTime?
+  broker_name            String?
+  broker_number          String?
+  budget                 String?
+  city                   String?
+  closing_executive      String?
+  company_name           String?
+  configuration          String?
+  dead_reason            String?
+  dead_sub_reason        String?
+  employee_type          String?
+  industry               String?
+  last_modified_by       String?
+  last_user_assigned_at  DateTime? @db.Timestamptz(6)
+  lead_status            String?
+  nationality            String?
+  next_call_date         DateTime? @db.Timestamptz(6)
+  office_location        String?
+  office_pincode         String?
+  pin_code               String?
+  presale_stage          String?
+  purpose_of_buying      String?
+  source_text            String?
+  sub_source             String?
+  tentative_visit_date   DateTime?
+  tentative_visit_day    String?
+  tentative_visit_time   String?
+  utm_medium             String?
+  utm_source             String?
+  visit_comments         String?
+  visit_counts           Int?
+  visited                Boolean?
+  visited_date           DateTime? @db.Timestamptz(6)
+  lead_number            String?
+  isMIS                  Boolean?
+  videoPresentationCount Int?
+  obmCount               Int?
+  booked                 Int?
+  code                   String?
+
+  @@ignore
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model lead_next_call_recovery {
+  lead_id                  String?   @db.VarChar(50)
+  recovered_next_call_date DateTime? @db.Timestamptz(6)
+  log_created_at           DateTime? @db.Timestamp(6)
+
+  @@ignore
+}
+
+model MetaLeadFormMapping {
+  id        String   @id
+  formId    String
+  projectId Int
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime
+  name      String   @default("")
+  Project   Project  @relation(fields: [projectId], references: [id])
+
+  @@index([formId])
+}
+
+model LeadCallLog {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  event_id              String    @unique @db.VarChar(255)
+  call_id               String    @db.VarChar(255)
+  lead_id               String?
+  outcome               String?   @db.VarChar(255)
+  started_at            DateTime? @db.Timestamptz(6)
+  ended_at              DateTime? @db.Timestamptz(6)
+  duration_seconds      Int?
+  recording_url         String?
+  summary               String?
+  intent                String?   @db.VarChar(255)
+  sentiment             String?   @db.VarChar(255)
+  qualification_signals Json?
+  created_at            DateTime? @default(now()) @db.Timestamptz(6)
+  Lead                  Lead?     @relation(fields: [lead_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_lead_call_log")
+
+  @@index([call_id], map: "idx_lead_call_log_call")
+  @@index([lead_id], map: "idx_lead_call_log_lead")
+}
+
+model AiCampaign {
+  id          Int      @id @default(autoincrement())
+  project_id  Int
+  campaign_id String
+  active      Boolean  @default(true)
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([project_id, campaign_id])
+  @@index([project_id])
+}
+
+model DailySalesActivity {
+  id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  activity_date  DateTime            @db.Date
+  lead_id        String?
+  manual_lead_id String?
+  entity_type    SalesActivityEntity
+  action         SalesActivityAction
+  user_id        String?
+  user_name      String?
+  old_data       Json?
+  new_data       Json?
+  created_at     DateTime            @default(now()) @db.Timestamptz(6)
+  status         String?
+  old_status     String?
+  event_id       String?
+  Lead           Lead?               @relation(fields: [lead_id], references: [id])
+  ManualLead     ManualLead?         @relation(fields: [manual_lead_id], references: [id])
+  User           User?               @relation(fields: [user_id], references: [id])
+
+  @@index([activity_date, action])
+  @@index([activity_date, entity_type])
+  @@index([activity_date])
+  @@index([activity_date, user_id])
+  @@index([entity_type, action])
+  @@index([lead_id])
+  @@index([manual_lead_id])
+  @@index([activity_date, user_id, status])
+  @@index([event_id])
+}
+
+model WhatsappTemplateConfig {
+  id            String   @id
+  project_id    Int
+  template_name String
+  provider      String   @default("EMOVUR")
+  webhook_url   String
+  country_code  String   @default("91")
+  media_url     String?
+  is_active     Boolean  @default(true)
+  created_at    DateTime @default(now())
+  updated_at    DateTime
+  Project       Project  @relation(fields: [project_id], references: [id])
+
+  @@unique([project_id, template_name])
+  @@index([project_id])
+}
+
+model FunnelLog {
+  id                              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  lead_id                         String?
+  user_id                         String?
+  completed                       Boolean?  @default(true)
+  created_at                      DateTime? @default(now()) @db.Timestamp(6)
+  done                            Boolean?  @default(false)
+  done_date                       DateTime? @db.Timestamp(6)
+  created_by                      String?
+  User_FunnelLog_created_byToUser User?     @relation("FunnelLog_created_byToUser", fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_funnel_created_by")
+  Lead                            Lead?     @relation(fields: [lead_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_funnel_lead")
+  User_FunnelLog_user_idToUser    User?     @relation("FunnelLog_user_idToUser", fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_funnel_user")
+
+  @@index([lead_id], map: "idx_funnel_log_lead")
+  @@index([user_id], map: "idx_funnel_log_user")
+}
+
+model events {
+  id               String             @id @default(dbgenerated("(gen_random_uuid())::text"))
+  name             String
+  start_date       DateTime           @db.Timestamptz(6)
+  end_date         DateTime           @db.Timestamptz(6)
+  location         String
+  created_at       DateTime           @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime           @default(now()) @db.Timestamptz(6)
+  EventLeadMapping EventLeadMapping[]
+
+  @@index([start_date])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model EventLeadMapping {
+  id             String      @id @default(dbgenerated("(gen_random_uuid())::text"))
+  event_id       String
+  lead_id        String?
+  manual_lead_id String?
+  created_at     DateTime    @default(now()) @db.Timestamptz(6)
+  events         events      @relation(fields: [event_id], references: [id], onDelete: Cascade)
+  Lead           Lead?       @relation(fields: [lead_id], references: [id], onDelete: Cascade)
+  ManualLead     ManualLead? @relation(fields: [manual_lead_id], references: [id], onDelete: Cascade)
+
+  @@index([event_id])
+  @@index([lead_id])
+  @@index([manual_lead_id])
+}
+
+model Expense {
+  id                            String                @id @default(dbgenerated("(gen_random_uuid())::text"))
+  expense_number                String                @unique
+  title                         String
+  description                   String?
+  category                      ExpenseCategory
+  phone_number                  String?               @db.VarChar(20)
+  amount                        Decimal               @db.Decimal(15, 2)
+  currency                      String                @default("INR") @db.VarChar(3)
+  payment_method                ExpensePaymentMethod
+  expense_date                  DateTime              @db.Date
+  submitted_at                  DateTime              @default(now()) @db.Timestamptz(6)
+  user_id                       String
+  user_name                     String?
+  department                    String?
+  status                        ExpenseStatus         @default(PENDING_MANAGER_APPROVAL)
+  manager_id                    String?
+  manager_name                  String?
+  manager_approved_at           DateTime?             @db.Timestamptz(6)
+  manager_comment               String?
+  admin_id                      String?
+  admin_name                    String?
+  admin_approved_at             DateTime?             @db.Timestamptz(6)
+  admin_comment                 String?
+  rejected_by                   String?
+  rejected_by_name              String?
+  rejected_stage                ExpenseApprovalStage?
+  rejected_at                   DateTime?             @db.Timestamptz(6)
+  rejection_reason              String?
+  settled_by                    String?
+  settled_by_name               String?
+  settled_at                    DateTime?             @db.Timestamptz(6)
+  settlement_mode               SettlementMode?
+  settlement_reference          String?               @db.VarChar(255)
+  settlement_amount             Decimal?              @db.Decimal(15, 2)
+  settlement_date               DateTime?             @db.Date
+  settlement_notes              String?
+  receipts                      Json                  @default("[]")
+  timeline                      Json                  @default("[]")
+  created_at                    DateTime              @default(now()) @db.Timestamptz(6)
+  updated_at                    DateTime              @default(now()) @db.Timestamptz(6)
+  User_Expense_admin_idToUser   User?                 @relation("Expense_admin_idToUser", fields: [admin_id], references: [id])
+  User_Expense_manager_idToUser User?                 @relation("Expense_manager_idToUser", fields: [manager_id], references: [id])
+  User_Expense_settled_byToUser User?                 @relation("Expense_settled_byToUser", fields: [settled_by], references: [id])
+  User_Expense_user_idToUser    User                  @relation("Expense_user_idToUser", fields: [user_id], references: [id])
+
+  @@index([admin_id, status])
+  @@index([category])
+  @@index([department])
+  @@index([expense_date])
+  @@index([manager_id, status])
+  @@index([status, submitted_at])
+  @@index([user_id, status])
+}
+
+model UserWeekOff {
+  id         String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  user_id    String
+  date       String
+  created_at DateTime @default(now())
+  User       User     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([user_id, date])
+  @@index([date])
+}
+
+enum report_type {
+  WEEKLY
+  MONTHLY
+}
+
+enum visit_type {
+  FIRST_VISIT
+  REVISIT
+}
+
+enum PlannedStatus {
+  PENDING
+  COMPLETED
+  MISSED
+  CANCELLED
+}
+
+enum ProspectPlannedType {
+  VISIT
+  OBM
+  VP
+}
+
+enum VisitType {
+  FIRST_VISIT
+  REVISIT
+}
+
+enum ManagerRelationType {
+  DIRECT
+  LINE
+}
+
+enum AiLeadStatus {
+  QUEUED
+  INTERESTED
+  NEUTRAL
+  NO_ANSWER
+  NOT_INTERESTED
+  LOST
+  FAILED
+}
+
+enum SalesActivityAction {
+  CREATED
+  UPDATED
+  ASSIGNED
+  REASSIGNED
+  COMMENT_ADDED
+  COMMENT_UPDATED
+  STATUS_CHANGED
+  VISIT_PLANNED
+  VISIT_DONE
+  OBM_PLANNED
+  OBM_DONE
+  VIDEO_PLANNED
+  VIDEO_DONE
+  BOOKED
+  UPLOAD
+  DOWNLOAD
+  DELETED
+  VISIT_DELETED
+  OBM_DELETED
+  VIDEO_DELETED
+  BOOKED_DELETED
+  FUNNEL_PLANNED
+  FUNNEL_DONE
+  FUNNEL_DELETED
+}
+
+enum SalesActivityEntity {
+  LEAD
+  MANUAL_LEAD
+  USER
+  EVENT
+}
+
+enum ExpenseApprovalStage {
+  MANAGER
+  ADMIN
+}
+
+enum ExpenseCategory {
+  TRAVEL
+  PROFESSIONAL
+  OFFICE
+  RESEARCH
+  PHONE_BILL
+  OTHER
+}
+
+enum ExpensePaymentMethod {
+  PERSONAL_CARD
+  CORPORATE_CARD
+  BANK_TRANSFER
+  CASH
+  UPI
+}
+
+enum ExpenseStatus {
+  PENDING_MANAGER_APPROVAL
+  PENDING_ADMIN_APPROVAL
+  APPROVED
+  AWAITING_SETTLEMENT
+  SETTLED
+  REJECTED
+  CANCELLED
+}
+
+enum SettlementMode {
+  BANK_TRANSFER
+  UPI
+  CASH
+  CHEQUE
+  PAYROLL
+}
+
+enum LogoutType {
+  MANUAL
+  SYSTEM
+}
