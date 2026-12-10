@@ -12,6 +12,8 @@ class QuestionRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     conversation_id: str | None = Field(default=None, max_length=128)
     history: list[ConversationMessage] = Field(default_factory=list, max_length=8)
+    page: int = Field(default=1, ge=1)
+    page_size: int = Field(default=25, ge=1, le=200)
 
     @field_validator("question")
     @classmethod

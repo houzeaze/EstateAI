@@ -8,3 +8,7 @@ __pycache__/
 venv/
 .venv/
 env/
+# EstateAI conversation database
+estateai_history.db
+estateai_history.db-shm
+estateai_history.db-wal
